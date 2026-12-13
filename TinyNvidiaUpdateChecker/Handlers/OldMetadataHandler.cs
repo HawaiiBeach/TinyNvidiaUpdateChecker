@@ -255,15 +255,33 @@ namespace TinyNvidiaUpdateChecker.Handlers
             return null;
         }
 
-        private static JArray GetDriversFromNvidiaAjax(int pfId, int osId)
+        private static JArray GetDriversFromNvidiaAjax(int pfId, int osId, bool ignoreBranch = false)
         {
+            bool branchModified = false;
             try
             {
+                // Get driver branch
+                string branch = ConfigurationHandler.ReadSetting("Driver branch", null, false) ?? "whql";
+
                 // Construct driver URL
                 string ajaxDriverURL = MainConsole.nvidiaAjaxURL;
 
-                // Get 10 latest drivers, International language
+                // Get 10 latest drivers (NOTE: hardcoded), International language
                 ajaxDriverURL += $"&pfid={pfId}&osID={osId}&dch=1&numberOfResults=10&languageCode=1078";
+
+                // Add branch modifier
+                if (!ignoreBranch)
+                {
+                    if (branch == "nfb")
+                    {
+                        ajaxDriverURL += "&qnf=1";
+                        branchModified = true;
+                    }
+                    else if (branch == "beta")
+                    {
+                        // TODO I couldn't find a way to query beta drivers
+                    }
+                }
 
                 // Sends a GET request, and parses the response into JObject
                 string response = MainConsole.SendGetRequest(ajaxDriverURL);
@@ -283,6 +301,13 @@ namespace TinyNvidiaUpdateChecker.Handlers
             }
             catch (ArgumentOutOfRangeException)
             {
+                // No driver found, but branch was modified by user preference. Try again with defaults
+                if (!ignoreBranch && branchModified)
+                {
+                    // If no drivers were found, then try again but ignore the branch
+                    return GetDriversFromNvidiaAjax(pfId, osId, true);
+                }
+
                 ConsoleHelper.Write("ERROR!");
                 ConsoleHelper.WriteLine();
                 ConsoleHelper.WriteLine("No NVIDIA driver was found for your system configuration.");

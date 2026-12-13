@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Windows.Forms;
 using TinyNvidiaUpdateChecker.Handlers;
 
@@ -10,6 +11,7 @@ namespace TinyNvidiaUpdateChecker.Forms
         private bool originalMinimalInstall;
         private bool originalExperimentalRepo;
         private string originalDriverType;
+        private string originalDriverBranch;
         private bool originalAutostart;
 
         public ConfigurationForm()
@@ -60,6 +62,17 @@ namespace TinyNvidiaUpdateChecker.Forms
                 }
             }
 
+            if (!experimentalCheckBox.Checked)
+            {
+                string branch = driverBranchGroupBox.Controls.OfType<RadioButton>().First(r => r.Checked).Tag as string;
+
+                if (branch != originalDriverBranch)
+                {
+                    ConfigurationHandler.SetSetting("Driver branch", branch);
+                    restartRequired = true;
+                }
+            }
+
             if (newDriverType != originalDriverType)
             {
                 ConfigurationHandler.SetSetting("Driver type", newDriverType);
@@ -79,11 +92,20 @@ namespace TinyNvidiaUpdateChecker.Forms
         {
             Enabled = false;
 
+            headerLabel.Text += $" - v{Application.ProductVersion}";
             originalCheckUpdates = ConfigurationHandler.ReadSettingBool("Check for Updates");
             originalMinimalInstall = ConfigurationHandler.ReadSettingBool("Minimal install");
             originalDriverType = ConfigurationHandler.ReadSetting("Driver type");
             originalExperimentalRepo = ConfigurationHandler.ReadSetting("Use Experimental Metadata", null, false) == "true";
             string gpuId = ConfigurationHandler.ReadSetting("GPU ID", null, false);
+
+            originalDriverBranch = ConfigurationHandler.ReadSetting("Driver branch", null, false) ?? "whql";
+
+            RadioButton match = driverBranchGroupBox.Controls.OfType<RadioButton>()
+                .FirstOrDefault(rb => (string)rb.Tag == originalDriverBranch) ?? whqlRadioButton;
+
+            match.Checked = true;
+
             originalAutostart = AutostartHelper.DoesTaskExists();
 
             updateCheckBox.Checked = originalCheckUpdates;
@@ -148,6 +170,11 @@ namespace TinyNvidiaUpdateChecker.Forms
 
                 if (result == DialogResult.No) autorunCheckBox.Checked = false;
             }
+        }
+
+        private void experimentalCheckBox_CheckedChanged(object sender, EventArgs e)
+        {
+            driverBranchGroupBox.Enabled = !experimentalCheckBox.Checked;
         }
     }
 }
