@@ -33,7 +33,6 @@ namespace TinyNvidiaUpdateChecker
             components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(DriverAvailableDialog));
             DownloadInstallButton = new Button();
-            DownloadBtn = new Button();
             NotesBtn = new Button();
             titleLabel = new Label();
             groupBox1 = new GroupBox();
@@ -41,17 +40,25 @@ namespace TinyNvidiaUpdateChecker
             sizeLabel = new Label();
             releasedLabel = new Label();
             versionLabel = new Label();
-            IgnoreBtn = new Button();
+            SkipBtn = new Button();
             webBrowser1 = new WebBrowser();
             toolTip1 = new ToolTip(components);
             driverLabel = new Label();
+            SnoozeBtn = new Button();
             configButton = new Button();
             versionBox = new ComboBox();
             installItem = new ToolStripMenuItem();
-            keepCheckBox = new ToolStripMenuItem();
+            customLocationItem = new ToolStripMenuItem();
             contextMenuStrip1 = new ContextMenuStrip(components);
+            contextMenuStrip2 = new ContextMenuStrip(components);
+            dayToolStripMenuItem = new ToolStripMenuItem();
+            daysToolStripMenuItem = new ToolStripMenuItem();
+            weekToolStripMenuItem = new ToolStripMenuItem();
+            weeksToolStripMenuItem = new ToolStripMenuItem();
+            monthToolStripMenuItem = new ToolStripMenuItem();
             groupBox1.SuspendLayout();
             contextMenuStrip1.SuspendLayout();
+            contextMenuStrip2.SuspendLayout();
             SuspendLayout();
             // 
             // DownloadInstallButton
@@ -61,22 +68,9 @@ namespace TinyNvidiaUpdateChecker
             DownloadInstallButton.Name = "DownloadInstallButton";
             DownloadInstallButton.Size = new System.Drawing.Size(92, 45);
             DownloadInstallButton.TabIndex = 0;
-            DownloadInstallButton.Text = "Install Now";
-            toolTip1.SetToolTip(DownloadInstallButton, "Download and install the driver now.\r\nThe driver will silently download (and perform minimal install, if enabled) in the background.\r\nOnce installation is ready, you will be notified.");
+            DownloadInstallButton.Text = "Download";
             DownloadInstallButton.UseVisualStyleBackColor = true;
             DownloadInstallButton.Click += DownloadInstallButton_Click;
-            // 
-            // DownloadBtn
-            // 
-            DownloadBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            DownloadBtn.Location = new System.Drawing.Point(109, 265);
-            DownloadBtn.Name = "DownloadBtn";
-            DownloadBtn.Size = new System.Drawing.Size(92, 45);
-            DownloadBtn.TabIndex = 1;
-            DownloadBtn.Text = "Download";
-            toolTip1.SetToolTip(DownloadBtn, resources.GetString("DownloadBtn.ToolTip"));
-            DownloadBtn.UseVisualStyleBackColor = true;
-            DownloadBtn.Click += DownloadBtn_Click;
             // 
             // NotesBtn
             // 
@@ -95,9 +89,9 @@ namespace TinyNvidiaUpdateChecker
             titleLabel.AutoSize = true;
             titleLabel.Location = new System.Drawing.Point(8, 8);
             titleLabel.Name = "titleLabel";
-            titleLabel.Size = new System.Drawing.Size(210, 15);
+            titleLabel.Size = new System.Drawing.Size(231, 15);
             titleLabel.TabIndex = 5;
-            titleLabel.Text = "A new graphics card driver is available!\r\n";
+            titleLabel.Text = "New NVIDIA graphics card driver available!\r\n";
             // 
             // groupBox1
             // 
@@ -150,16 +144,17 @@ namespace TinyNvidiaUpdateChecker
             versionLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             toolTip1.SetToolTip(versionLabel, "The version of the graphics drivers");
             // 
-            // IgnoreBtn
+            // SkipBtn
             // 
-            IgnoreBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
-            IgnoreBtn.Location = new System.Drawing.Point(209, 265);
-            IgnoreBtn.Name = "IgnoreBtn";
-            IgnoreBtn.Size = new System.Drawing.Size(92, 45);
-            IgnoreBtn.TabIndex = 3;
-            IgnoreBtn.Text = "Ignore";
-            IgnoreBtn.UseVisualStyleBackColor = true;
-            IgnoreBtn.Click += IgnoreBtn_Click;
+            SkipBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            SkipBtn.Location = new System.Drawing.Point(109, 265);
+            SkipBtn.Name = "SkipBtn";
+            SkipBtn.Size = new System.Drawing.Size(92, 45);
+            SkipBtn.TabIndex = 3;
+            SkipBtn.Text = "Skip";
+            toolTip1.SetToolTip(SkipBtn, "Only applies to autostart runs");
+            SkipBtn.UseVisualStyleBackColor = true;
+            SkipBtn.Click += SkipBtn_Click;
             // 
             // webBrowser1
             // 
@@ -183,6 +178,18 @@ namespace TinyNvidiaUpdateChecker
             driverLabel.TabIndex = 9;
             driverLabel.Text = "Choose driver (optional)";
             toolTip1.SetToolTip(driverLabel, "You can choose to install an older driver.\r\nIf you are not sure, do not change this setting.");
+            // 
+            // SnoozeBtn
+            // 
+            SnoozeBtn.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+            SnoozeBtn.Location = new System.Drawing.Point(209, 265);
+            SnoozeBtn.Name = "SnoozeBtn";
+            SnoozeBtn.Size = new System.Drawing.Size(92, 45);
+            SnoozeBtn.TabIndex = 1;
+            SnoozeBtn.Text = "Snooze";
+            toolTip1.SetToolTip(SnoozeBtn, "Only applies to autostart runs");
+            SnoozeBtn.UseVisualStyleBackColor = true;
+            SnoozeBtn.Click += SnoozeBtn_Click;
             // 
             // configButton
             // 
@@ -210,25 +217,67 @@ namespace TinyNvidiaUpdateChecker
             // 
             installItem.Name = "installItem";
             installItem.Size = new System.Drawing.Size(227, 22);
-            installItem.Text = "Install Now >";
+            installItem.Text = "Download Now >";
             installItem.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
             installItem.Click += installItem_Click;
             // 
-            // keepCheckBox
+            // customLocationItem
             // 
-            keepCheckBox.CheckOnClick = true;
-            keepCheckBox.Name = "keepCheckBox";
-            keepCheckBox.Size = new System.Drawing.Size(227, 22);
-            keepCheckBox.Text = "Custom Download Location?";
-            keepCheckBox.ToolTipText = "Choose where downloaded drivers will be saved?";
+            customLocationItem.CheckOnClick = true;
+            customLocationItem.Name = "customLocationItem";
+            customLocationItem.Size = new System.Drawing.Size(227, 22);
+            customLocationItem.Text = "Custom Download Location?";
+            customLocationItem.ToolTipText = "Choose where downloaded drivers will be saved?";
             // 
             // contextMenuStrip1
             // 
             contextMenuStrip1.ImageScalingSize = new System.Drawing.Size(20, 20);
-            contextMenuStrip1.Items.AddRange(new ToolStripItem[] { installItem, keepCheckBox });
+            contextMenuStrip1.Items.AddRange(new ToolStripItem[] { installItem, customLocationItem });
             contextMenuStrip1.Name = "contextMenuStrip1";
             contextMenuStrip1.Size = new System.Drawing.Size(228, 48);
             contextMenuStrip1.Closing += contextMenuStrip1_Closing;
+            // 
+            // contextMenuStrip2
+            // 
+            contextMenuStrip2.Items.AddRange(new ToolStripItem[] { dayToolStripMenuItem, daysToolStripMenuItem, weekToolStripMenuItem, weeksToolStripMenuItem, monthToolStripMenuItem });
+            contextMenuStrip2.Name = "contextMenuStrip2";
+            contextMenuStrip2.Size = new System.Drawing.Size(120, 114);
+            contextMenuStrip2.ItemClicked += contextMenuStrip2_ItemClicked;
+            // 
+            // dayToolStripMenuItem
+            // 
+            dayToolStripMenuItem.Name = "dayToolStripMenuItem";
+            dayToolStripMenuItem.Size = new System.Drawing.Size(119, 22);
+            dayToolStripMenuItem.Tag = "1";
+            dayToolStripMenuItem.Text = "1 day";
+            // 
+            // daysToolStripMenuItem
+            // 
+            daysToolStripMenuItem.Name = "daysToolStripMenuItem";
+            daysToolStripMenuItem.Size = new System.Drawing.Size(119, 22);
+            daysToolStripMenuItem.Tag = "2";
+            daysToolStripMenuItem.Text = "3 days";
+            // 
+            // weekToolStripMenuItem
+            // 
+            weekToolStripMenuItem.Name = "weekToolStripMenuItem";
+            weekToolStripMenuItem.Size = new System.Drawing.Size(119, 22);
+            weekToolStripMenuItem.Tag = "7";
+            weekToolStripMenuItem.Text = "1 week";
+            // 
+            // weeksToolStripMenuItem
+            // 
+            weeksToolStripMenuItem.Name = "weeksToolStripMenuItem";
+            weeksToolStripMenuItem.Size = new System.Drawing.Size(119, 22);
+            weeksToolStripMenuItem.Tag = "14";
+            weeksToolStripMenuItem.Text = "2 weeks";
+            // 
+            // monthToolStripMenuItem
+            // 
+            monthToolStripMenuItem.Name = "monthToolStripMenuItem";
+            monthToolStripMenuItem.Size = new System.Drawing.Size(119, 22);
+            monthToolStripMenuItem.Tag = "30";
+            monthToolStripMenuItem.Text = "1 month";
             // 
             // DriverAvailableDialog
             // 
@@ -239,11 +288,11 @@ namespace TinyNvidiaUpdateChecker
             Controls.Add(versionBox);
             Controls.Add(configButton);
             Controls.Add(webBrowser1);
-            Controls.Add(IgnoreBtn);
+            Controls.Add(SkipBtn);
             Controls.Add(groupBox1);
             Controls.Add(titleLabel);
             Controls.Add(NotesBtn);
-            Controls.Add(DownloadBtn);
+            Controls.Add(SnoozeBtn);
             Controls.Add(DownloadInstallButton);
             FormBorderStyle = FormBorderStyle.None;
             Icon = System.Drawing.Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.Execut‌​ablePath);
@@ -254,6 +303,7 @@ namespace TinyNvidiaUpdateChecker
             Shown += DriverDialog_Shown;
             groupBox1.ResumeLayout(false);
             contextMenuStrip1.ResumeLayout(false);
+            contextMenuStrip2.ResumeLayout(false);
             ResumeLayout(false);
             PerformLayout();
         }
@@ -267,7 +317,7 @@ namespace TinyNvidiaUpdateChecker
         private System.Windows.Forms.GroupBox groupBox1;
         private System.Windows.Forms.Label versionLabel;
         private System.Windows.Forms.Label releasedLabel;
-        private System.Windows.Forms.Button IgnoreBtn;
+        private System.Windows.Forms.Button SkipBtn;
         private System.Windows.Forms.WebBrowser webBrowser1;
         private ToolTip toolTip1;
         private Label sizeLabel;
@@ -276,7 +326,14 @@ namespace TinyNvidiaUpdateChecker
         private ComboBox versionBox;
         private Label driverLabel;
         private ToolStripMenuItem installItem;
-        private ToolStripMenuItem keepCheckBox;
+        private ToolStripMenuItem customLocationItem;
         private ContextMenuStrip contextMenuStrip1;
+        private Button SnoozeBtn;
+        private ContextMenuStrip contextMenuStrip2;
+        private ToolStripMenuItem dayToolStripMenuItem;
+        private ToolStripMenuItem daysToolStripMenuItem;
+        private ToolStripMenuItem weekToolStripMenuItem;
+        private ToolStripMenuItem weeksToolStripMenuItem;
+        private ToolStripMenuItem monthToolStripMenuItem;
     }
 }

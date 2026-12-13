@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -13,7 +14,7 @@ namespace TinyNvidiaUpdateChecker
 {
     public partial class DriverAvailableDialog : Form
     {
-        SelectedBtn selectedBtn = SelectedBtn.IGNORE;
+        SelectedBtn selectedBtn = SelectedBtn.SKIP;
         NvidiaDriver selectedDriver;
         List<NvidiaDriver> nvidiaDrivers;
         string releaseNotes;
@@ -95,9 +96,9 @@ namespace TinyNvidiaUpdateChecker
             }
         }
 
-        private void IgnoreBtn_Click(object sender, EventArgs e)
+        private void SkipBtn_Click(object sender, EventArgs e)
         {
-            selectedBtn = SelectedBtn.IGNORE;
+            selectedBtn = SelectedBtn.SKIP;
             Close();
         }
 
@@ -106,10 +107,9 @@ namespace TinyNvidiaUpdateChecker
             contextMenuStrip1.Show(DownloadInstallButton, 0, DownloadInstallButton.Height);
         }
 
-        private void DownloadBtn_Click(object sender, EventArgs e)
+        private void SnoozeBtn_Click(object sender, EventArgs e)
         {
-            selectedBtn = SelectedBtn.DLEXTRACT;
-            Close();
+            contextMenuStrip2.Show(SnoozeBtn, 0, SnoozeBtn.Height);
         }
 
         private void contextMenuStrip1_Closing(object sender, ToolStripDropDownClosingEventArgs e)
@@ -120,11 +120,21 @@ namespace TinyNvidiaUpdateChecker
                     .OfType<ToolStripMenuItem>()
                     .FirstOrDefault(i => i.Bounds.Contains(contextMenuStrip1.PointToClient(Cursor.Position)));
 
-                if (hovered != null && hovered.Text == keepCheckBox.Text)
+                if (hovered != null && hovered.Text == customLocationItem.Text)
                 {
                     e.Cancel = true;
                 }
             }
+        }
+
+        private void contextMenuStrip2_ItemClicked(object sender, ToolStripItemClickedEventArgs e)
+        {
+            int days = int.Parse((string)e.ClickedItem.Tag);
+            string snoozeDate = DateTime.Today.AddDays(days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            ConfigurationHandler.SetSetting("Snooze update", snoozeDate);
+
+            selectedBtn = SelectedBtn.SNOOZE;
+            Close();
         }
 
         private void configButton_Click(object sender, EventArgs e)
@@ -137,7 +147,7 @@ namespace TinyNvidiaUpdateChecker
 
         private void installItem_Click(object sender, EventArgs e)
         {
-            selectedBtn = keepCheckBox.Checked ? SelectedBtn.DLINSTALLCUSTOM : SelectedBtn.DLINSTALL;
+            selectedBtn = customLocationItem.Checked ? SelectedBtn.DOWNLOAD_CUSTOM : SelectedBtn.DOWNLOAD;
             Close();
         }
 
@@ -251,14 +261,14 @@ namespace TinyNvidiaUpdateChecker
 
         public enum SelectedBtn
         {
-            DLINSTALL,
-            DLINSTALLCUSTOM,
-            DLEXTRACT,
-            IGNORE
+            DOWNLOAD,
+            DOWNLOAD_CUSTOM,
+            SNOOZE,
+            SKIP
         }
     }
 
-public class CleanMenuRenderer : ToolStripProfessionalRenderer
+    public class CleanMenuRenderer : ToolStripProfessionalRenderer
     {
         public CleanMenuRenderer() : base(new CleanColors()) { }
 

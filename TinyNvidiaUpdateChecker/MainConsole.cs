@@ -2,6 +2,7 @@ using HttpClientProgress;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -99,6 +100,11 @@ namespace TinyNvidiaUpdateChecker
         public static bool useLocalDriver = false;
 
         /// <summary>
+        /// Is running from autostart task?
+        /// </summary>
+        public static bool isAutostart = false;
+
+        /// <summary>
         /// Local driver path
         /// </summary>
         public static string localDriverPath = null;
@@ -156,6 +162,27 @@ namespace TinyNvidiaUpdateChecker
                 localDriverInstall();
             }
 
+            // Check for driver update snoozing (only applies to autostart)
+            if (isAutostart)
+            {
+                string snoozeDate = ConfigurationHandler.ReadSetting("Snooze update", null, false);
+                bool isSnoozeValid = DateTime.TryParseExact(snoozeDate, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime snoozeUntil);
+
+                if (isSnoozeValid && snoozeUntil > DateTime.Today)
+                {
+                    Console.WriteLine();
+
+                    if (forceDL)
+                    {
+                        ConsoleHelper.WriteLine("Update check is snoozed.");
+                        Console.WriteLine("WARNING: forceDL is enabled, proceeding anyway.");
+                    } else {
+                        ConsoleHelper.WriteLine($"Update check is snoozed until {snoozeUntil.ToShortDateString()}");
+                        CallExit(0);
+                    }
+                }
+            }
+
             ConsoleHelper.Write("Retrieving GPU information . . . ");
 
             GPU gpu = GPUHandler.GetGPU();
@@ -163,7 +190,6 @@ namespace TinyNvidiaUpdateChecker
             {
                 ConsoleHelper.WriteLine("Unable to retrieve an NVIDIA GPU for driver lookup.");
                 CallExit(1);
-                return;
             }
 
             string driverType = ConfigurationHandler.ReadSetting("Driver type");
@@ -178,7 +204,6 @@ namespace TinyNvidiaUpdateChecker
             {
                 ConsoleHelper.WriteLine("No compatible NVIDIA driver was found.");
                 CallExit(1);
-                return;
             }
 
             // Default OnlineGPUVersion to recommended driver
@@ -212,6 +237,20 @@ namespace TinyNvidiaUpdateChecker
             } else {
                 ConsoleHelper.WriteLine("There is a new GPU driver available to download!");
                 updateAvailable = true;
+            }
+
+            // Check for driver update skip (only applies to autostart)
+            if (isAutostart)
+            {
+                string skipUpdateVersion = ConfigurationHandler.ReadSetting("Skip update version", null, false);
+
+                if (skipUpdateVersion != null && skipUpdateVersion == OnlineGPUVersion)
+                {
+                    updateAvailable = false;
+                    Console.WriteLine();
+                    Console.WriteLine("Found a skip update version in config, skipping this update.");
+                    if (forceDL) Console.WriteLine("WARNING: forceDL is enabled, proceeding anyway.");
+                }
             }
 
             if ((updateAvailable || forceDL) && !dryRun) {
@@ -441,6 +480,7 @@ namespace TinyNvidiaUpdateChecker
                     ConsoleHelper.WriteLine("--config-override=<path>     Override configuration file location with absolute file path.");
                     ConsoleHelper.WriteLine("--override-desktop           Override automatic desktop/notebook identification.");
                     ConsoleHelper.WriteLine("--override-notebook          Override automatic desktop/notebook identification.");
+                    ConsoleHelper.WriteLine("--autostart                  (internal) Used by autostart.");
                     ConsoleHelper.WriteLine("--help                       Show all commands.");
                     Environment.Exit(0);
                 }
@@ -451,6 +491,10 @@ namespace TinyNvidiaUpdateChecker
 
                 else if (arg.ToLower() == "--override-notebook") {
                     overrideChassisType = 9;
+                }
+
+                else if (arg.ToLower() == "--autostart") {
+                    isAutostart = true;
                 }
 
                 // unknown command, right?
@@ -525,94 +569,10 @@ namespace TinyNvidiaUpdateChecker
         {
             (DriverAvailableDialog.SelectedBtn selectedBtn, NvidiaDriver selectedVersion) = DriverAvailableDialog.ShowGUI(nvidiaDrivers, releaseNotes);
 
-            if (selectedBtn == DriverAvailableDialog.SelectedBtn.DLEXTRACT) {
-                // download and save (and extract)
-
-                if (!PowerHandler.ConfirmHeavyOperation("downloading a driver"))
-                {
-                    CallExit(1);
-                }
-
-                string driverFileName = selectedVersion.downloadUrl.Split('/').Last(); // retrives file name from url
-                string savePath = "";
-
-                try {
-                    string title = "Choose download location";
-
-                    if (ConfigurationHandler.ReadSettingBool("Minimal install")) {
-                        title += " (you should select an empty folder)";
-                    }
-
-                    using var dialog = new FolderBrowserDialog {
-                        Description = title,
-                        UseDescriptionForTitle = true,
-                        ShowNewFolderButton = true
-                    };
-
-                    if (dialog.ShowDialog() == DialogResult.OK) {
-                        savePath = Path.TrimEndingDirectorySeparator(dialog.SelectedPath) + Path.DirectorySeparatorChar;
-                    } else {
-                        PromptAvailableUpdate(nvidiaDrivers, releaseNotes);
-                        return;
-                    }
-
-                    string finalPath = Path.Combine(savePath, driverFileName);
-
-                    // Get file size from NVIDIA server
-                    if (selectedVersion.fileSize == 0)
-                    {
-                        (selectedVersion.fileSize, selectedVersion.releaseDate) = GetDriverMetadataFromNvidia(selectedVersion.downloadUrl);
-                    }
-
-                    if (File.Exists(finalPath) && !DoesDriverFileSizeMatch(finalPath, selectedVersion.fileSize)) {
-                        File.Delete(finalPath);
-                    }
-
-                    // don't download driver if it already exists
-                    ConsoleHelper.WriteLine();
-                    ConsoleHelper.Write("Downloading the driver . . . ");
-                    if (showUI && !File.Exists(finalPath)) {
-                        HandleDownload(selectedVersion.downloadUrl, finalPath).GetAwaiter().GetResult();
-                    }
-
-                    // show progress bar gui if quiet
-                    else if (!showUI && !File.Exists(finalPath)) {
-                        using var dlForm = new DownloaderForm(selectedVersion.downloadUrl, finalPath);
-                        dlForm.ShowDialog();
-                        if (dlForm.Error != null) throw dlForm.Error;
-                    }
-
-                } catch (Exception ex) {
-                    ConsoleHelper.WriteLine();
-                    ConsoleHelper.Write("ERROR!");
-                    ConsoleHelper.WriteLine();
-                    ConsoleHelper.WriteLine("Driver download failed.");
-                    ConsoleHelper.WriteLine();
-                    ConsoleHelper.WriteLine(ex.ToString());
-                    ConsoleHelper.WriteLine();
-                    CallExit(1);
-                }
-
-                ConsoleHelper.Write("OK!");
-                ConsoleHelper.WriteLine();
-
-                if (debug) {
-                    ConsoleHelper.WriteLine($"savePath: {savePath}");
-                }
-
-                if (ConfigurationHandler.ReadSettingBool("Minimal install")) {
-                    // Perform minimall install
-                    // And if minimal installer failed, fall back to original full installer
-                    if (MakeInstaller(false, savePath, driverFileName) == null)
-                    {
-                        string driverPath = Path.Combine(savePath, driverFileName);
-                        ReadyInstallForm.handleInstall(driverPath, [driverFileName], true);
-                    }
-                }
-            } else if (selectedBtn == DriverAvailableDialog.SelectedBtn.DLINSTALL) {
+            if (selectedBtn == DriverAvailableDialog.SelectedBtn.DOWNLOAD) {
                 DownloadDriverQuiet(selectedVersion);
                 
-            } else if (selectedBtn == DriverAvailableDialog.SelectedBtn.DLINSTALLCUSTOM) {
+            } else if (selectedBtn == DriverAvailableDialog.SelectedBtn.DOWNLOAD_CUSTOM) {
                 string title = "Choose download location";
 
                 if (ConfigurationHandler.ReadSettingBool("Minimal install"))
@@ -637,6 +597,13 @@ namespace TinyNvidiaUpdateChecker
                     PromptAvailableUpdate(nvidiaDrivers, releaseNotes);
                     return;
                 }
+            } else if (selectedBtn == DriverAvailableDialog.SelectedBtn.SNOOZE) {
+                Console.WriteLine();
+                Console.WriteLine($"Snoozing update, it only affects autostart runs.");
+            } else if (selectedBtn == DriverAvailableDialog.SelectedBtn.SKIP) {
+                Console.WriteLine();
+                Console.WriteLine($"Skipping update {OnlineGPUVersion}, it only affects autostart runs.");
+                ConfigurationHandler.SetSetting("Skip update version", OnlineGPUVersion);
             }
         }
 

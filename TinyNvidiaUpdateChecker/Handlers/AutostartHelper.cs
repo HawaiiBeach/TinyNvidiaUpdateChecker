@@ -34,7 +34,7 @@ namespace TinyNvidiaUpdateChecker.Handlers
             });
 
             var exe = Environment.ProcessPath!;
-            td.Actions.Add(new ExecAction(exe, "--quiet", Path.GetDirectoryName(exe)));
+            td.Actions.Add(new ExecAction(exe, "--quiet --autostart", Path.GetDirectoryName(exe)));
 
             ts.RootFolder.RegisterTaskDefinition(TaskName, td);
         }

@@ -5,6 +5,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- Snooze driver update and skip driver update. They only apply to autostart runs
+
 ### Changed
 - Migrated from .NET 8 to .NET 10. It will prompt to install runtime if you don't have it already (see reason below) (Author: @Gesugao-san)
 
