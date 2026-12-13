@@ -31,15 +31,21 @@ namespace TinyNvidiaUpdateChecker.Handlers
                 if (new Version(MainConsole.onlineVer).CompareTo(new Version(MainConsole.offlineVer)) > 0) {
                     ConsoleHelper.WriteLine("There is a update available for TinyNvidiaUpdateChecker!");
 
-                    if (!MainConsole.confirmDL && !MainConsole.dryRun) {
+                    if (!MainConsole.dryRun) {
+                        string dialogResult = "";
+
                         TaskDialogButton[] buttons = [
                             new("Update Now") { Tag = "update" },
                             new("Ignore") { Tag = "no" }
                         ];
 
-                        string dialog = ConfigurationHandler.ShowButtonDialog("New Client Update Available", changelog, TaskDialogIcon.Information, buttons);
+                        // Only prompt if confirmDL is off
+                        if (!MainConsole.confirmDL) {
+                            dialogResult = ConfigurationHandler.ShowButtonDialog("New Client Update Available", changelog, TaskDialogIcon.Information, buttons);
+                        }
 
-                        if (dialog == "update") {
+                        // If result is "update" or confirmDL is on, proceed to update client
+                        if (MainConsole.confirmDL || dialogResult == "update") {
                             UpdateNow(args, downloadUrl, serverHash);
                         }
                     }

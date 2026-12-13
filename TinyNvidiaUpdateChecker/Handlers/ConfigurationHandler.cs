@@ -226,7 +226,6 @@ namespace TinyNvidiaUpdateChecker.Handlers
 
         public static string ShowButtonDialog(string title, string text, TaskDialogIcon icon, TaskDialogButton[] buttonList)
         {
-            if (!MainConsole.confirmDL) return buttonList[0].Tag?.ToString();
             var buttons = new TaskDialogButtonCollection();
 
             foreach (TaskDialogButton button in buttonList)

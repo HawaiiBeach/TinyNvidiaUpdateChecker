@@ -9,9 +9,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Migrated from .NET 8 to .NET 10. It will prompt to install runtime if you don't have it already (see reason below) (Author: @Gesugao-san)
 
 ### Fixed
-- `DOTNET_ROOT` environment variable without .NET runtime would cause a "No runtime found"-error (Author: @Gesugao-san)
+- Fixed broken popup dialogs: 1) choosing between SD or GRD drivers on first launch, 2) restart required prompts in config menu, 3) client update prompts does not appear, instead a forced update would happen
+- `DOTNET_ROOT` environment variable without .NET runtime would cause a "No runtime found"-error. This required the .NET 10 migration (Author: @Gesugao-san)
 - "Select a GPU interactively before running unattended"-error appearing for normal runs
-- Client updates now updates WinGet package entry
+- Client updates now also updates WinGet package entry
 
 ## [1.29.0] - 2026-09-20
 ### Added
