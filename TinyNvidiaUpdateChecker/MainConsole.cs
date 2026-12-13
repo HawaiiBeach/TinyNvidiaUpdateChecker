@@ -162,6 +162,12 @@ namespace TinyNvidiaUpdateChecker
                 localDriverInstall();
             }
 
+            // Fix autostart arguments if needed
+            // Temp fix for autostart task may have been created with an older version of TNUC that had missing --autostart argument
+            // Can be removed in a future version when we can assume all autostart tasks have been repaired, maybe v1.32.0?
+            // It also repairs the task if the exe path has changed, for example if TNUC was moved to a different folder
+            AutostartHelper.RepairTask();
+
             // Check for driver update snoozing (only applies to autostart)
             if (isAutostart)
             {

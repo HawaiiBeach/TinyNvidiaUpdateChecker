@@ -1,6 +1,7 @@
 ﻿using Microsoft.Win32.TaskScheduler;
 using System;
 using System.IO;
+using System.Linq;
 using System.Security.Principal;
 
 namespace TinyNvidiaUpdateChecker.Handlers
@@ -8,6 +9,7 @@ namespace TinyNvidiaUpdateChecker.Handlers
     public class AutostartHelper
     {
         static string TaskName => $"TinyNvidiaUpdateChecker ({Environment.UserName})";
+        static string TaskArguments = "--quiet --autostart";
 
         /// <summary>
         /// Register a scheduled task to run TNUC with --quiet on user logon
@@ -34,7 +36,7 @@ namespace TinyNvidiaUpdateChecker.Handlers
             });
 
             var exe = Environment.ProcessPath!;
-            td.Actions.Add(new ExecAction(exe, "--quiet --autostart", Path.GetDirectoryName(exe)));
+            td.Actions.Add(new ExecAction(exe, TaskArguments, Path.GetDirectoryName(exe)));
 
             ts.RootFolder.RegisterTaskDefinition(TaskName, td);
         }
@@ -55,6 +57,35 @@ namespace TinyNvidiaUpdateChecker.Handlers
         {
             using var ts = new TaskService();
             return ts.RootFolder.Tasks.Exists(TaskName);
+        }
+
+        /// <summary>
+        /// Ensures the autostart task points to the current exe with proper arguments.
+        /// Returns true if the task was modified.
+        /// </summary>
+        public static bool RepairTask()
+        {
+            using TaskService ts = new TaskService();
+            using Task task = ts.GetTask(TaskName);
+            if (task == null) return false; // Task does not exist, ignore
+
+            string exe = Environment.ProcessPath;
+            string workDir = Path.GetDirectoryName(exe);
+
+            var action = task.Definition.Actions.OfType<ExecAction>().FirstOrDefault();
+
+            if (action != null
+                && string.Equals(action.Path, exe, StringComparison.OrdinalIgnoreCase)
+                && action.Arguments == TaskArguments
+                && string.Equals(action.WorkingDirectory, workDir, StringComparison.OrdinalIgnoreCase))
+            {
+                return false; // already correct
+            }
+
+            task.Definition.Actions.Clear();
+            task.Definition.Actions.Add(new ExecAction(exe, TaskArguments, workDir));
+            task.RegisterChanges();
+            return true;
         }
     }
 }
