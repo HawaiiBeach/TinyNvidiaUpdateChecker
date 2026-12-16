@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/) 
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [Unreleased]
+### Fixed
+- Broken CLI after program end, by inherieting same console. Uses the new Terminal (requires 24H2+)
+
 ## [1.30.0] - 2026-12-13
 Early Christmas update from me to you all. You will probably get a .NET 10 runtime installation error, and users from v1.29.0 have a broken update prompt causing clients to force update.
 

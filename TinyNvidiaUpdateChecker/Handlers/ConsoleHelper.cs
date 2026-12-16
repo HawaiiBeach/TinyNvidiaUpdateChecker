@@ -22,6 +22,9 @@ internal static partial class ConsoleHelper
     [LibraryImport("kernel32.dll", SetLastError = true)]
     public static partial IntPtr GetConsoleWindow();
 
+    [LibraryImport("kernel32.dll", SetLastError = true)]
+    private static partial uint GetConsoleProcessList([Out] uint[] lpdwProcessList, uint dwProcessCount);
+
     private const uint ATTACH_PARENT_PROCESS = 0xFFFFFFFF;
 
     public static bool debuggerAttached = Debugger.IsAttached;
@@ -35,20 +38,17 @@ internal static partial class ConsoleHelper
     {
         if (MainConsole.showUI && !debuggerAttached)
         {
+            consoleAttached = true;
+
             if (GetConsoleWindow() == IntPtr.Zero)
             {
-                bool success = AttachConsole(ATTACH_PARENT_PROCESS);
-                consoleAttached = true;
-
-                if (success)
-                {
-                    ConsoleHelper.WriteLine();
-                    MainConsole.noPrompt = true; // no prompt needed, we are in existing console
-                }
-                else
-                {
-                    AllocConsole();
-                }
+                // Started without a parent console under the "detached" allocation policy (Explorer, Task Scheduler)
+                AllocConsole();
+            }
+            else if (IsConsoleShared())
+            {
+                ConsoleHelper.WriteLine();
+                MainConsole.noPrompt = true; // no prompt needed, we are in existing console
             }
 
             Console.Title = title;
@@ -78,6 +78,15 @@ internal static partial class ConsoleHelper
         if (!consoleAttached) AttachConsole();
         if (debuggerAttached) AllocConsole();
         Console.WriteLine(value);
+    }
+
+    /// <summary>
+    /// True if another process (e.g. cmd/PowerShell) shares our console, false if the console was created for TNUC alone.
+    /// </summary>
+    private static bool IsConsoleShared()
+    {
+        uint[] processes = new uint[2];
+        return GetConsoleProcessList(processes, (uint)processes.Length) > 1;
     }
 
     private static void AttachConsole()

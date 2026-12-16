@@ -8,7 +8,14 @@
       </requestedPrivileges>
     </security>
   </trustInfo>
-  
+
+  <!-- Windows 11 24H2+: don't allocate a console unless one is inherited from the parent (no flashing window on autostart/double-click) -->
+  <application xmlns="urn:schemas-microsoft-com:asm.v3">
+    <windowsSettings>
+      <consoleAllocationPolicy xmlns="http://schemas.microsoft.com/SMI/2024/WindowsSettings">detached</consoleAllocationPolicy>
+    </windowsSettings>
+  </application>
+
   <!-- Request visual styles for common dialogs -->
   <dependency>
     <dependentAssembly>
